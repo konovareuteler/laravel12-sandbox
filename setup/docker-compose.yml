@@ -1,0 +1,41 @@
+services:
+  # PHP 8.2 Container für Laravel / artisan / composer
+  app:
+    build:
+      context: ./docker/app
+      dockerfile: Dockerfile
+    container_name: pair-prog-app
+    working_dir: /app
+    volumes:
+      - ./app:/app
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # HTTP-Port 18080
+      - "18080:8080"
+
+  # MySQL 8
+  db:
+    image: mysql:8.0
+    container_name: pair-prog-db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${HOST_DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pair-prog-db-data:/var/lib/mysql
+    ports:
+      # Non-default Port 13306
+      - "${HOST_DB_PORT}:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${HOST_DB_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pair-prog-db-data:
